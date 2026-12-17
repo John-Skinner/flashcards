@@ -1,0 +1,77 @@
+# Sign-in (Keycloak, with Google as its identity provider), and for a public site, the app
+# itself and an HTTPS reverse proxy. Reads its settings from .env.
+#
+#   Local development:  docker compose up -d                       (Keycloak only; run the app with pnpm)
+#   Public site:        docker compose --profile site up -d --build (Keycloak, the app, and Caddy for HTTPS)
+#
+# For the public site, start from site.env.example. See DEPLOY.md.
+services:
+  keycloak:
+    build: ./keycloak
+    command: start-dev --import-realm --http-port=8080
+    restart: unless-stopped
+    ports:
+      # Only reachable from this computer. On the public site, people reach Keycloak through Caddy.
+      - "127.0.0.1:8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      # The address browsers use for Keycloak, and the path it is served under.
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      KC_HTTP_RELATIVE_PATH: ${KEYCLOAK_PATH:-/}
+      # Trust the X-Forwarded-* headers Caddy sends, so Keycloak knows the site is on HTTPS.
+      KC_PROXY_HEADERS: xforwarded
+      # Substituted into keycloak/flashcards-realm.json on first import.
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      FLASHCARDS_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+    volumes:
+      - ./keycloak/flashcards-realm.json:/opt/keycloak/data/import/flashcards-realm.json:ro
+      # Keeps Keycloak's users between restarts. Each user's decks are filed under their
+      # Keycloak user id, so losing this volume would disconnect people from their decks.
+      - keycloak-data:/opt/keycloak/data/h2
+
+  # The flash cards app (Express server plus the built React UI).
+  app:
+    profiles: [site]
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "3000"
+      # Caddy terminates HTTPS in front of the app.
+      TRUST_PROXY: "1"
+    volumes:
+      # Everyone's decks, kept on this computer in ./data/users.
+      - ./data:/app/data
+    depends_on: [keycloak]
+
+  # Serves https://${SITE_DOMAIN} with a certificate from Let's Encrypt, renewed automatically.
+  caddy:
+    profiles: [site]
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+      KEYCLOAK_PATH: ${KEYCLOAK_PATH:-/kc}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        # The app looks Keycloak up at https://${SITE_DOMAIN}/kc. This alias keeps that
+        # lookup inside Docker, so it works even where the router can't loop back to its own public address.
+        aliases:
+          - ${SITE_DOMAIN:-localhost}
+    depends_on: [app, keycloak]
+
+volumes:
+  keycloak-data:
+  caddy-data:
+  caddy-config:

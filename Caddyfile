@@ -1,0 +1,19 @@
+# HTTPS for the flash cards site. SITE_DOMAIN and KEYCLOAK_PATH come from .env via docker-compose.yml.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Sign-in pages (Keycloak). Keycloak itself is set to serve under this path.
+	handle {$KEYCLOAK_PATH}/* {
+		reverse_proxy keycloak:8080
+	}
+
+	# Everything else: the flash cards app.
+	handle {
+		reverse_proxy app:3000
+	}
+}
+
+# Send www visitors to the main address.
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}

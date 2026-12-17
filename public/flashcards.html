@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Flash cards</title>
+    <meta name="claude:search"
+          content="A flash card study app. You write or import your own question and answer sides, organize them into decks, then flip through them, shuffle, and mark cards as learned or still learning. Looks like ruled paper index cards. Similar to Anki or Quizlet.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"
+          rel="stylesheet">
+    <style>
+        :root {
+            --bg: #dfe8ee;
+            --panel: #eef3f6;
+            --ink: #16263a;
+            --muted: #5b6b7c;
+            --card: #fffef9;
+            --ruled: #cfdcec;
+            --rule: #d64550;
+            --accent: #1f5fbf;
+            --accent-ink: #fff;
+            --good: #1d8a5b;
+            --warn: #c2741a;
+            --border: #b8c7d3;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #0f1a26;
+                --panel: #172536;
+                --ink: #e6edf4;
+                --muted: #93a4b6;
+                --card: #223246;
+                --ruled: #2f445c;
+                --rule: #e0646e;
+                --accent: #6aa5f5;
+                --accent-ink: #0b1623;
+                --good: #4cc48d;
+                --warn: #e3a05a;
+                --border: #2d4157;
+                color-scheme: dark;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #0f1a26;
+            --panel: #172536;
+            --ink: #e6edf4;
+            --muted: #93a4b6;
+            --card: #223246;
+            --ruled: #2f445c;
+            --rule: #e0646e;
+            --accent: #6aa5f5;
+            --accent-ink: #0b1623;
+            --good: #4cc48d;
+            --warn: #e3a05a;
+            --border: #2d4157;
+            color-scheme: dark;
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 400 16px/1.5 "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+            min-height: 100vh
+        }
+
+        main {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 20px 16px 48px
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            margin: 0 0 14px
+        }
+
+        button, select, input, textarea {
+            font: inherit;
+            color: inherit
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            border-radius: 8px;
+            padding: 8px 14px;
+            min-height: 40px
+        }
+
+        button:hover {
+            border-color: var(--accent)
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: var(--accent-ink);
+            border-color: var(--accent);
+            font-weight: 600
+        }
+
+        button.good {
+            background: var(--good);
+            color: #fff;
+            border-color: var(--good);
+            font-weight: 600
+        }
+
+        button.warn {
+            background: var(--warn);
+            color: #fff;
+            border-color: var(--warn);
+            font-weight: 600
+        }
+
+        button.link {
+            border: 0;
+            background: none;
+            padding: 4px 8px;
+            min-height: 0;
+            color: var(--accent);
+            text-decoration: underline
+        }
+
+        button.danger {
+            color: var(--rule)
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px
+        }
+
+        select, input[type=text], textarea {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            width: 100%
+        }
+
+        textarea {
+            min-height: 84px;
+            resize: vertical
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin: 12px 0 4px
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .row > select {
+            flex: 1;
+            min-width: 160px;
+            width: auto
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin: 16px 0;
+            border-bottom: 2px solid var(--border)
+        }
+
+        .tabs button {
+            border: 0;
+            border-radius: 8px 8px 0 0;
+            background: none;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: -2px;
+            border-bottom: 2px solid transparent
+        }
+
+        .tabs button[aria-selected=true] {
+            color: var(--ink);
+            border-bottom-color: var(--rule)
+        }
+
+        .opts {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            color: var(--muted);
+            margin: 0 0 12px
+        }
+
+        .opts label {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            font-weight: 400;
+            margin: 0;
+            font-size: 14px
+        }
+
+        .opts input {
+            width: auto
+        }
+
+        .stage {
+            perspective: 1200px
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 5/3;
+            min-height: 230px;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform .45s;
+            border: 0;
+            padding: 0;
+            background: none;
+            display: block;
+            text-align: inherit
+        }
+
+        .card.flipped {
+            transform: rotateX(180deg)
+        }
+
+        .face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: linear-gradient(var(--rule), var(--rule)) 0 52px/100% 2px no-repeat,
+            repeating-linear-gradient(transparent 0 31px, var(--ruled) 31px 32px) 0 54px/100% 100% no-repeat,
+            var(--card);
+            box-shadow: 0 8px 24px rgba(10, 25, 45, .14);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
+
+        .face .tag {
+            height: 52px;
+            padding: 14px 18px 0;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600
+        }
+
+        .face .txt {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px 24px 22px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-weight: 600;
+            line-height: 1.35
+        }
+
+        .back {
+            transform: rotateX(180deg)
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card {
+                transition: none
+            }
+        }
+
+        .nav {
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap
+        }
+
+        .nav .mid {
+            display: flex;
+            gap: 8px;
+            flex: 1;
+            justify-content: center
+        }
+
+        .prog {
+            color: var(--muted);
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px
+        }
+
+        .bar {
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            overflow: hidden;
+            margin-top: 6px
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            background: var(--good);
+            width: 0;
+            transition: width .3s
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px
+        }
+
+        .empty {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--muted)
+        }
+
+        .list .item {
+            display: grid;
+            grid-template-columns:1fr 1fr auto;
+            gap: 12px;
+            padding: 12px 0;
+            border-top: 1px solid var(--border);
+            align-items: start
+        }
+
+        .list .item:first-child {
+            border-top: 0
+        }
+
+        .item .s {
+            white-space: pre-wrap;
+            word-break: break-word
+        }
+
+        .item small {
+            display: block;
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .status {
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 2px;
+            color: var(--muted)
+        }
+
+        .status.k {
+            color: var(--good)
+        }
+
+        details summary {
+            cursor: pointer;
+            font-weight: 600
+        }
+
+        .msg {
+            min-height: 22px;
+            font-size: 14px;
+            color: var(--muted);
+            margin-top: 8px
+        }
+
+        .head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 0 0 14px
+        }
+
+        .head h1 {
+            margin: 0
+        }
+
+        .savebox {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .savestate {
+            font-size: 13px;
+            color: var(--muted)
+        }
+
+        .savestate.ok {
+            color: var(--good)
+        }
+
+        .savestate.err {
+            color: var(--rule)
+        }
+
+        .userbar {
+            font-size: 14px;
+            color: var(--muted);
+            margin: 0 0 10px
+        }
+
+        .userbar strong {
+            color: var(--ink)
+        }
+
+        a.btnlike {
+            display: inline-block;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            line-height: 24px
+        }
+
+        a.btnlike.primary {
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-weight: 600
+        }
+
+        [hidden] {
+            display: none !important
+        }
+
+        @media (max-width: 560px) {
+            .list .item {
+                grid-template-columns:1fr
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="head">
+        <h1>Flash cards</h1>
+        <div class="savebox" id="savebox" hidden>
+            <span class="savestate" id="savestate" role="status" aria-live="polite"></span>
+            <button id="savebtn" class="primary" title="Save your cards (Ctrl+S)">Save</button>
+        </div>
+    </div>
+    <section id="signin" class="panel" hidden>
+        <strong>Sign in to see your decks</strong>
+        <p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Each Google account gets its own set of decks.</p>
+        <a class="btnlike primary" href="/auth/login" id="signinbtn">Sign in with Google</a>
+        <div class="msg" id="signinmsg" role="status" aria-live="polite"></div>
+    </section>
+    <div id="app" hidden>
+        <div class="userbar">Signed in as <strong id="whoami"></strong>
+            <button class="link" id="signout">Sign out</button></div>
+        <div class="row" id="deckbar"></div>
+        <div class="tabs" role="tablist">
+            <button role="tab" id="t-study" aria-selected="true">Study</button>
+            <button role="tab" id="t-cards" aria-selected="false">Edit cards</button>
+        </div>
+        <section id="study"></section>
+        <section id="cards" hidden></section>
+    </div>
+</main>
+
+<script>
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const uid = () => Math.random().toString(36).slice(2, 9);
+
+    /* ---------- users ----------
+       Sign-in is handled by the server (Keycloak with Google). Each signed-in
+       user has their own decks on the server, plus a copy in this browser. */
+    let user = null;   // {id, name, email} from /api/me
+    let S = null;
+    const storeKey = () => 'flashcards-v1:' + user.id;
+    // Set while this browser has changes the server hasn't accepted yet.
+    const unsyncedKey = () => 'flashcards-unsynced:' + user.id;
+
+    function load() {
+        try {
+            let r = localStorage.getItem(storeKey());
+            // Cards saved by this browser before sign-in existed go to
+            // the first user who signs in here.
+            const legacy = !r && localStorage.getItem('flashcards-v1');
+            if (legacy) r = legacy;
+            if (r) {
+                const d = JSON.parse(r);
+                if (d && d.decks && d.decks.length) {
+                    if (legacy) {
+                        localStorage.setItem(storeKey(), legacy);
+                        localStorage.setItem(unsyncedKey(), '1');
+                        localStorage.removeItem('flashcards-v1');
+                    }
+                    return d;
+                }
+            }
+        } catch (e) {
+        }
+        return {
+            cur: 'd1', decks: [{
+                id: 'd1', name: 'My first deck', cards: [
+                    {id: uid(), q: 'Capital of Australia?', a: 'Canberra', known: false},
+                    {id: uid(), q: 'What does HTTP stand for?', a: 'HyperText Transfer Protocol', known: false},
+                    {
+                        id: uid(),
+                        q: 'Tap this card to flip it. Then add your own cards in Edit cards.',
+                        a: 'Your answer side shows here.',
+                        known: false
+                    }]
+            }]
+        };
+    }
+
+    /* ---------- saving ----------
+       Every change is saved to this browser right away and to the server
+       shortly after. The Save button saves to the server immediately. */
+    let saveTimer = null, inflight = null, dirty = false;
+    const OFFLINE = 'Couldn’t reach the server. Your cards are only saved in this browser.';
+
+    function setSaveState(text, cls) {
+        const el = $('#savestate');
+        el.textContent = text;
+        el.className = 'savestate' + (cls ? ' ' + cls : '');
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(storeKey(), JSON.stringify(S));
+            localStorage.setItem(unsyncedKey(), '1');
+        } catch (e) {
+        }
+        dirty = true;
+        setSaveState('Unsaved changes');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 800);
+    }
+
+    // The server says we're not signed in any more (session ended).
+    // Changes stay in this browser and are uploaded after signing in again.
+    function sessionEnded() {
+        dirty = true;
+        showSignin('You’ve been signed out. Sign in again to save your changes. They’re kept in this browser until then.');
+    }
+
+    async function putCards() {
+        if (!user) return;
+        const who = user, body = JSON.stringify(S);
+        dirty = false;
+        setSaveState('Saving…');
+        try {
+            const r = await fetch('/api/cards', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body});
+            if (r.status === 401) return sessionEnded();
+            if (!r.ok) throw new Error(r.status);
+            if (who !== user) return;
+            if (!dirty) {
+                localStorage.removeItem(unsyncedKey());
+                const t = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+                setSaveState('Saved at ' + t, 'ok');
+            }
+        } catch (e) {
+            dirty = true;
+            setSaveState(OFFLINE, 'err');
+        }
+    }
+
+    // Saves run one at a time, in order. Returns a promise that settles when this save is done.
+    function saveNow() {
+        clearTimeout(saveTimer);
+        const p = (inflight || Promise.resolve()).then(putCards);
+        inflight = p;
+        p.finally(() => {
+            if (inflight === p) inflight = null;
+        });
+        return p;
+    }
+
+    async function loadFromServer() {
+        // Changes this browser couldn't upload last time win over the server copy.
+        if (localStorage.getItem(unsyncedKey())) {
+            saveNow();
+            return;
+        }
+        try {
+            const r = await fetch('/api/cards');
+            if (r.status === 401) return sessionEnded();
+            if (r.status === 204) {
+                // Nothing on the server for this user yet: upload what this browser has.
+                saveNow();
+                return;
+            }
+            if (!r.ok) throw new Error(r.status);
+            const d = await r.json();
+            if (dirty) return; // edited while loading; keep the edits
+            if (d && d.decks && d.decks.length) {
+                S = d;
+                if (!S.decks.some(k => k.id === S.cur)) S.cur = S.decks[0].id;
+                localStorage.setItem(storeKey(), JSON.stringify(S));
+                buildOrder();
+                render();
+            }
+            setSaveState('All changes saved', 'ok');
+        } catch (e) {
+            setSaveState(OFFLINE, 'err');
+        }
+    }
+
+    // Flush a pending save if the page is closed before the timer fires.
+    window.addEventListener('pagehide', () => {
+        if (!dirty || !user) return;
+        fetch('/api/cards', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(S),
+            keepalive: true
+        }).catch(() => {});
+    });
+
+    const deck = () => S.decks.find(d => d.id === S.cur) || S.decks[0];
+
+    const st = {
+        order: [],
+        i: 0,
+        flipped: false,
+        shuffle: false,
+        reverse: false,
+        onlyLearning: false,
+        got: 0,
+        again: 0,
+        done: false
+    };
+    let tab = 'study', dk = null, delArmed = false, editId = null, msg = '';
+
+    function buildOrder() {
+        let c = deck().cards.filter(x => !st.onlyLearning || !x.known).map(x => x.id);
+        if (st.shuffle) for (let i = c.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [c[i], c[j]] = [c[j], c[i]];
+        }
+        st.order = c;
+        st.i = 0;
+        st.flipped = false;
+        st.got = 0;
+        st.again = 0;
+        st.done = false;
+    }
+
+    /* ---------- deck bar ---------- */
+    function renderDeckbar() {
+        const b = $('#deckbar');
+        if (dk) {
+            b.innerHTML = `<input type="text" id="dkname" aria-label="Deck name" placeholder="Deck name" maxlength="60" style="flex:1;min-width:160px;width:auto"><button class="primary" id="dksave">${dk === 'new' ? 'Create deck' : 'Save name'}</button><button id="dkcancel">Cancel</button>`;
+            const i = $('#dkname');
+            i.value = dk === 'rename' ? deck().name : '';
+            i.focus();
+            const go = () => {
+                const n = i.value.trim();
+                if (!n) return;
+                if (dk === 'new') {
+                    const d = {id: uid(), name: n, cards: []};
+                    S.decks.push(d);
+                    S.cur = d.id;
+                    buildOrder();
+                } else deck().name = n;
+                dk = null;
+                save();
+                render();
+            };
+            $('#dksave').onclick = go;
+            i.onkeydown = e => {
+                if (e.key === 'Enter') go();
+                if (e.key === 'Escape') {
+                    dk = null;
+                    render();
+                }
+            };
+            $('#dkcancel').onclick = () => {
+                dk = null;
+                render();
+            };
+            return;
+        }
+        b.innerHTML = `<select id="decksel" aria-label="Deck">${S.decks.map(d => `<option value="${d.id}" ${d.id === S.cur ? 'selected' : ''}>${esc(d.name)} (${d.cards.length})</option>`).join('')}</select>
+  <button id="dknew">New deck</button><button id="dkren">Rename</button><button id="dkdel" class="danger">${delArmed ? 'Click again to delete' : 'Delete'}</button>`;
+        $('#decksel').onchange = e => {
+            S.cur = e.target.value;
+            editId = null;
+            delArmed = false;
+            save();
+            buildOrder();
+            render();
+        };
+        $('#dknew').onclick = () => {
+            dk = 'new';
+            render();
+        };
+        $('#dkren').onclick = () => {
+            dk = 'rename';
+            render();
+        };
+        $('#dkdel').onclick = () => {
+            if (!delArmed) {
+                delArmed = true;
+                render();
+                return;
+            }
+            S.decks = S.decks.filter(d => d.id !== S.cur);
+            if (!S.decks.length) S.decks.push({id: uid(), name: 'New deck', cards: []});
+            S.cur = S.decks[0].id;
+            delArmed = false;
+            save();
+            buildOrder();
+            render();
+        };
+    }
+
+    /* ---------- study ---------- */
+    function sizeFor(t) {
+        const n = t.length;
+        return n < 40 ? 28 : n < 120 ? 22 : n < 260 ? 18 : 15;
+    }
+
+    function renderStudy() {
+        const el = $('#study');
+        const all = deck().cards, known = all.filter(c => c.known).length;
+        const opts = `<div class="opts">
+    <label><input type="checkbox" id="oShuf" ${st.shuffle ? 'checked' : ''}> Shuffle</label>
+    <label><input type="checkbox" id="oRev" ${st.reverse ? 'checked' : ''}> Show answer first</label>
+    <label><input type="checkbox" id="oLearn" ${st.onlyLearning ? 'checked' : ''}> Only cards I’m still learning</label></div>`;
+        let body;
+        if (!all.length) {
+            body = `<div class="empty">This deck has no cards yet.<br><button class="primary" id="goAdd" style="margin-top:12px">Add your first card</button></div>`;
+        } else if (!st.order.length) {
+            body = `<div class="empty">Nothing to study with these settings. You’ve marked every card as learned.<br><button id="resetK" style="margin-top:12px">Reset learned marks</button></div>`;
+        } else if (st.done) {
+            body = `<div class="panel empty"><strong style="font-size:20px;color:var(--ink)">Round complete</strong><p>${st.got} learned, ${st.again} still learning.</p>
+      <div class="row" style="justify-content:center"><button class="primary" id="again">Study again</button>${st.again ? '<button id="reviewL">Review the ones I’m still learning</button>' : ''}</div></div>`;
+        } else {
+            const c = all.find(x => x.id === st.order[st.i]);
+            const f = st.reverse ? c.a : c.q, b = st.reverse ? c.q : c.a;
+            body = `<div class="stage"><button class="card ${st.flipped ? 'flipped' : ''}" id="card" aria-label="Flash card. Press to flip.">
+      <div class="face"><div class="tag">${st.reverse ? 'Answer' : 'Question'}</div><div class="txt" style="font-size:${sizeFor(f)}px">${esc(f)}</div></div>
+      <div class="face back"><div class="tag">${st.reverse ? 'Question' : 'Answer'}</div><div class="txt" style="font-size:${sizeFor(b)}px">${esc(b)}</div></div></button></div>
+      <div class="nav"><button id="prev" aria-label="Previous card">Back</button>
+        <div class="mid"><button class="warn" id="learn">Still learning</button><button class="good" id="gotit">Got it</button></div>
+        <button id="next" aria-label="Next card">Skip</button></div>
+      <div class="prog">Card ${st.i + 1} of ${st.order.length}. Space flips, arrow keys move.</div>`;
+        }
+        el.innerHTML = opts + body + `<div class="prog">${known} of ${all.length} cards marked learned<div class="bar"><i style="width:${all.length ? known / all.length * 100 : 0}%"></i></div></div>`;
+        $('#oShuf').onchange = e => {
+            st.shuffle = e.target.checked;
+            buildOrder();
+            render();
+        };
+        $('#oRev').onchange = e => {
+            st.reverse = e.target.checked;
+            st.flipped = false;
+            render();
+        };
+        $('#oLearn').onchange = e => {
+            st.onlyLearning = e.target.checked;
+            buildOrder();
+            render();
+        };
+        const g = id => document.getElementById(id);
+        if (g('goAdd')) g('goAdd').onclick = () => setTab('cards');
+        if (g('resetK')) g('resetK').onclick = () => {
+            deck().cards.forEach(c => c.known = false);
+            st.onlyLearning = false;
+            save();
+            buildOrder();
+            render();
+        };
+        if (g('again')) g('again').onclick = () => {
+            buildOrder();
+            render();
+        };
+        if (g('reviewL')) g('reviewL').onclick = () => {
+            st.onlyLearning = true;
+            buildOrder();
+            render();
+        };
+        if (g('card')) g('card').onclick = () => {
+            st.flipped = !st.flipped;
+            g('card').classList.toggle('flipped', st.flipped);
+        };
+        if (g('prev')) g('prev').onclick = () => move(-1);
+        if (g('next')) g('next').onclick = () => move(1);
+        if (g('gotit')) g('gotit').onclick = () => mark(true);
+        if (g('learn')) g('learn').onclick = () => mark(false);
+    }
+
+    function move(d) {
+        if (!st.order.length || st.done) return;
+        st.i = (st.i + d + st.order.length) % st.order.length;
+        st.flipped = false;
+        renderStudy();
+    }
+
+    function mark(k) {
+        const c = deck().cards.find(x => x.id === st.order[st.i]);
+        if (!c) return;
+        c.known = k;
+        k ? st.got++ : st.again++;
+        save();
+        if (st.i >= st.order.length - 1) {
+            st.done = true;
+        } else {
+            st.i++;
+            st.flipped = false;
+        }
+        renderStudy();
+    }
+
+    document.addEventListener('keydown', e => {
+        if (!user || tab !== 'study' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+        if (e.key === ' ' || e.key === 'Enter') {
+            if (document.activeElement.tagName === 'BUTTON') return;
+            e.preventDefault();
+            const c = $('#card');
+            if (c) c.click();
+        } else if (e.key === 'ArrowRight') move(1);
+        else if (e.key === 'ArrowLeft') move(-1);
+    });
+
+    /* ---------- edit cards ---------- */
+    function parseRows(text, delim) {
+        const rows = [];
+        let row = [], f = '', q = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (q) {
+                if (ch === '"') {
+                    if (text[i + 1] === '"') {
+                        f += '"';
+                        i++;
+                    } else q = false;
+                } else f += ch;
+            } else if (ch === '"' && f === '') q = true;
+            else if (ch === delim) {
+                row.push(f);
+                f = '';
+            } else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(f);
+                f = '';
+                rows.push(row);
+                row = [];
+            } else f += ch;
+        }
+        if (f !== '' || row.length) {
+            row.push(f);
+            rows.push(row);
+        }
+        return rows;
+    }
+
+    function importText(text) {
+        const delim = text.includes('\t') ? '\t' : text.includes('|') ? '|' : ',';
+        let n = 0;
+        parseRows(text, delim).forEach(r => {
+            const q = (r[0] || '').trim(), a = r.slice(1).join(delim).trim();
+            if (q && a) {
+                deck().cards.push({id: uid(), q, a, known: false});
+                n++;
+            }
+        });
+        return n;
+    }
+
+    function renderCards() {
+        const el = $('#cards'), cs = deck().cards, ed = editId && cs.find(c => c.id === editId);
+        el.innerHTML = `<div class="panel"><strong>${ed ? 'Edit card' : 'Add a card'}</strong>
+    <label for="fq">Question side</label><textarea id="fq" placeholder="What goes on the front?"></textarea>
+    <label for="fa">Answer side</label><textarea id="fa" placeholder="What goes on the back?"></textarea>
+    <div class="row" style="margin-top:12px"><button class="primary" id="fsave">${ed ? 'Save changes' : 'Add card'}</button>${ed ? '<button id="fcancel">Cancel</button>' : ''}<span class="status">Ctrl+Enter also saves</span></div></div>
+  <details class="panel"><summary>Import or export many cards</summary>
+    <p style="color:var(--muted);font-size:14px;margin:10px 0 0">One card per line, with the question and answer separated by a tab, a | character, or a comma. Quote text that contains commas. You can also paste straight from a spreadsheet.</p>
+    <label for="imp">Cards</label><textarea id="imp" style="min-height:110px" placeholder="Bonjour | Hello&#10;Merci | Thank you"></textarea>
+    <div class="row" style="margin-top:10px"><button class="primary" id="impgo">Import cards</button>
+      <button id="expgo">Show this deck as text</button>
+      <label style="margin:0;font-weight:400"><input type="file" id="impfile" accept=".csv,.tsv,.txt,text/plain,text/csv" style="display:none"><span class="btnlike">Load a file</span></label></div></details>
+  <div class="msg" id="msg" role="status" aria-live="polite">${esc(msg)}</div>
+  <div class="panel list"><strong>${cs.length} card${cs.length === 1 ? '' : 's'} in this deck</strong>
+   ${cs.length ? cs.map(c => `<div class="item"><div class="s"><small>Question</small>${esc(c.q)}</div><div class="s"><small>Answer</small>${esc(c.a)}<span class="status ${c.known ? 'k' : ''}">${c.known ? 'Learned' : 'Still learning'}</span></div>
+     <div class="row"><button class="link" data-e="${c.id}">Edit</button><button class="link danger" data-d="${c.id}">Delete</button></div></div>`).join('') : '<div class="empty">No cards yet. Add one above.</div>'}</div>`;
+        const q = $('#fq'), a = $('#fa');
+        if (ed) {
+            q.value = ed.q;
+            a.value = ed.a;
+        }
+        const submit = () => {
+            const qv = q.value.trim(), av = a.value.trim();
+            if (!qv || !av) {
+                msg = 'Both sides need text.';
+                renderCards();
+                return;
+            }
+            if (ed) {
+                ed.q = qv;
+                ed.a = av;
+                msg = 'Card updated.';
+                editId = null;
+            } else {
+                cs.push({id: uid(), q: qv, a: av, known: false});
+                msg = 'Card added.';
+            }
+            save();
+            buildOrder();
+            render();
+            setTimeout(() => {
+                const x = $('#fq');
+                if (x) x.focus();
+            }, 0);
+        };
+        $('#fsave').onclick = submit;
+        [q, a].forEach(t => t.onkeydown = e => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                submit();
+            }
+        });
+        if ($('#fcancel')) $('#fcancel').onclick = () => {
+            editId = null;
+            msg = '';
+            renderCards();
+        };
+        el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+            editId = b.dataset.e;
+            msg = '';
+            renderCards();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        });
+        el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+            deck().cards = deck().cards.filter(c => c.id !== b.dataset.d);
+            if (editId === b.dataset.d) editId = null;
+            msg = 'Card deleted.';
+            save();
+            buildOrder();
+            render();
+        });
+        $('#impgo').onclick = () => {
+            const n = importText($('#imp').value);
+            msg = n ? `Imported ${n} card${n === 1 ? '' : 's'}.` : 'No cards found. Put a question and an answer on each line.';
+            if (n) {
+                save();
+                buildOrder();
+                render();
+            } else renderCards();
+        };
+        $('#expgo').onclick = () => {
+            $('#imp').value = cs.map(c => c.q.replace(/[\t\n]/g, ' ') + '\t' + c.a.replace(/[\t\n]/g, ' ')).join('\n');
+            $('#msg').textContent = 'Copy the text above to keep a backup or move cards to another deck.';
+            document.querySelector('details').open = true;
+        };
+        $('#impfile').onchange = e => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+                const n = importText(String(r.result));
+                msg = n ? `Imported ${n} card${n === 1 ? '' : 's'} from ${f.name}.` : 'No cards found in that file. Each line needs a question and an answer.';
+                if (n) {
+                    save();
+                    buildOrder();
+                    render();
+                } else renderCards();
+            };
+            r.onerror = () => {
+                msg = 'Could not read that file.';
+                renderCards();
+            };
+            r.readAsText(f);
+        };
+    }
+
+    const style = document.createElement('style');
+    style.textContent = '.btnlike{display:inline-block;cursor:pointer;border:1px solid var(--border);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:40px}';
+    document.head.appendChild(style);
+
+    /* ---------- shell ---------- */
+    function setTab(t) {
+        tab = t;
+        msg = '';
+        render();
+    }
+
+    function render() {
+        renderDeckbar();
+        $('#t-study').setAttribute('aria-selected', tab === 'study');
+        $('#t-cards').setAttribute('aria-selected', tab === 'cards');
+        $('#study').hidden = tab !== 'study';
+        $('#cards').hidden = tab !== 'cards';
+        if (tab === 'study') renderStudy(); else renderCards();
+    }
+
+    /* ---------- sign in / sign out ---------- */
+    function showSignin(text) {
+        $('#app').hidden = true;
+        $('#savebox').hidden = true;
+        $('#signin').hidden = false;
+        $('#signinmsg').textContent = text || '';
+    }
+
+    function start(u) {
+        user = u;
+        S = load();
+        if (!S.decks.some(k => k.id === S.cur)) S.cur = S.decks[0].id;
+        $('#whoami').textContent = u.email ? `${u.name} (${u.email})` : u.name;
+        $('#signin').hidden = true;
+        $('#app').hidden = false;
+        $('#savebox').hidden = false;
+        setSaveState('Loading…');
+        buildOrder();
+        render();
+        loadFromServer();
+    }
+
+    async function signOut() {
+        // Push pending changes to the server before leaving.
+        if (dirty) await saveNow();
+        else if (inflight) await inflight;
+        // Don't leave this user's cards behind in the browser once the server has them.
+        if (!localStorage.getItem(unsyncedKey())) localStorage.removeItem(storeKey());
+        location.href = '/auth/logout';
+    }
+
+    $('#signout').onclick = signOut;
+
+    $('#savebtn').onclick = saveNow;
+    document.addEventListener('keydown', e => {
+        if (user && e.key === 's' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            saveNow();
+        }
+    });
+    $('#t-study').onclick = () => setTab('study');
+    $('#t-cards').onclick = () => setTab('cards');
+
+    fetch('/api/me')
+        .then(r => {
+            if (r.status === 401) return showSignin();
+            if (!r.ok) throw new Error(r.status);
+            return r.json().then(start);
+        })
+        .catch(() => showSignin('Couldn’t reach the server. Check your connection and reload.'));
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.env
+.env.*
+.idea
+node_modules
+dist
+data
+keycloak
+public
+Caddyfile
+docker-compose.yml

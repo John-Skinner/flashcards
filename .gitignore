@@ -1,0 +1,17 @@
+# Secrets
+.env
+keycloak-admin-password.txt
+client_secret*.json
+google-oauth*.json
+
+# Generated
+node_modules/
+dist/
+*.log
+
+# User data (everyone's decks)
+data/
+
+# Editor
+.idea/
+.vscode/
