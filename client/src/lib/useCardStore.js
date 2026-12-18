@@ -70,7 +70,11 @@ export function useCardStore(user, {onSessionEnded, onRemoteLoad}) {
             s.dirty = false;
             status('Saving…');
             try {
-                const r = await fetch('/api/cards', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body});
+                const r = await fetch('/api/cards', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body
+                });
                 if (r.status === 401) return sessionEnded();
                 if (!r.ok) throw new Error(r.status);
                 if (who !== s.user) return;
@@ -167,7 +171,8 @@ export function useCardStore(user, {onSessionEnded, onRemoteLoad}) {
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(s.data),
                 keepalive: true,
-            }).catch(() => {});
+            }).catch(() => {
+            });
         }
 
         return {start, loadFromServer, update, saveNow, finish, flushOnPageHide};

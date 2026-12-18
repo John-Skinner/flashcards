@@ -78,8 +78,10 @@ export default function App() {
                     </div>
                     <DeckBar data={data} update={update} updateAndRestart={updateAndRestart}/>
                     <div className="tabs" role="tablist">
-                        <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>Study</button>
-                        <button role="tab" aria-selected={tab === 'cards'} onClick={() => setTab('cards')}>Edit cards</button>
+                        <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>Study
+                        </button>
+                        <button role="tab" aria-selected={tab === 'cards'} onClick={() => setTab('cards')}>Edit cards
+                        </button>
                     </div>
                     {tab === 'study' ? (
                         <Study

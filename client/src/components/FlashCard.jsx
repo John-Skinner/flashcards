@@ -17,7 +17,8 @@ export default function FlashCard({card, reverse, flipped, onFlip}) {
     const [front, back] = reverse ? [card.a, card.q] : [card.q, card.a];
     return (
         <div className="stage">
-            <button className={'card' + (flipped ? ' flipped' : '')} aria-label="Flash card. Press to flip." onClick={onFlip}>
+            <button className={'card' + (flipped ? ' flipped' : '')} aria-label="Flash card. Press to flip."
+                    onClick={onFlip}>
                 <Face tag={reverse ? 'Answer' : 'Question'} text={front}/>
                 <Face className="face back" tag={reverse ? 'Question' : 'Answer'} text={back}/>
             </button>

@@ -144,7 +144,8 @@ export default function CardEditor({deck, updateAndRestart}) {
                         <div className="s"><small>Question</small>{c.q}</div>
                         <div className="s">
                             <small>Answer</small>{c.a}
-                            <span className={'status' + (c.known ? ' k' : '')}>{c.known ? 'Learned' : 'Still learning'}</span>
+                            <span
+                                className={'status' + (c.known ? ' k' : '')}>{c.known ? 'Learned' : 'Still learning'}</span>
                         </div>
                         <div className="row">
                             <button className="link" onClick={() => {

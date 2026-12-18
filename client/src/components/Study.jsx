@@ -4,7 +4,8 @@ import FlashCard from './FlashCard.jsx';
 function Options({opts, onChange}) {
     const box = (key, label, rebuild) => (
         <label>
-            <input type="checkbox" checked={opts[key]} onChange={e => onChange({...opts, [key]: e.target.checked}, rebuild)}/>
+            <input type="checkbox" checked={opts[key]}
+                   onChange={e => onChange({...opts, [key]: e.target.checked}, rebuild)}/>
             {' '}{label}
         </label>
     );
